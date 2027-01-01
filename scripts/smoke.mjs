@@ -57,6 +57,15 @@ try {
   }
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
+  const clarityId = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID ?? "1020cal91mx";
+  const clarityRequests = [];
+  await page.route("https://www.clarity.ms/**", async (route) => {
+    clarityRequests.push(route.request().url());
+    await route.fulfill({
+      contentType: "application/javascript",
+      body: "window.clarityStubLoaded=true",
+    });
+  });
   await go("/");
   await shot("01-home-classroom-desktop");
   await click("Essential Only");
@@ -165,6 +174,9 @@ try {
       });
     });
     assert.equal(await page.evaluate(() => typeof window.gtag), "undefined");
+    await page.goto("http://127.0.0.1:" + server.address().port + "/about");
+    await page.waitForLoadState("networkidle");
+    assert.equal(clarityRequests.length, 0);
     await page.evaluate(() => localStorage.removeItem("consent"));
     await go("/");
     assert.equal(requests, 0);
@@ -194,6 +206,19 @@ try {
         "http://127.0.0.1:" + server.address().port + new URL(url).pathname,
       );
       await page.waitForFunction(() => window.gaStubLoaded);
+      const info = ["/about", "/contact", "/privacy-policy", "/terms"].includes(
+        new URL(url).pathname,
+      );
+      if (info && clarityId)
+        await page.waitForFunction(() => window.clarityStubLoaded);
+      assert.deepEqual(
+        await page
+          .locator('script[src^="https://www.clarity.ms/"]')
+          .evaluateAll((nodes) => nodes.map((node) => [node.src, node.async])),
+        info && clarityId
+          ? [["https://www.clarity.ms/tag/" + clarityId, true]]
+          : [],
+      );
       assert(
         await page.evaluate(
           () =>
@@ -204,6 +229,11 @@ try {
       );
     }
     assert.equal(requests, 19);
+    assert.deepEqual(
+      clarityRequests,
+      clarityId ? Array(4).fill("https://www.clarity.ms/tag/" + clarityId) : [],
+    );
+    console.log("Clarity consent, async loader and studio exclusion verified");
     console.log(
       "GA4 consent and queue verified across 18 routes with intercepted script",
     );

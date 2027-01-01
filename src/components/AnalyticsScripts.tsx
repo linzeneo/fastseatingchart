@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import { event } from "../lib/analytics";
 export default function AnalyticsScripts({
   measurementId: ga,
+  clarityProjectId: cl,
 }: {
   measurementId: string;
+  clarityProjectId: string;
 }) {
   const [show, set] = useState(false);
   function consent(v: string | null) {
@@ -17,8 +19,7 @@ export default function AnalyticsScripts({
       s.src = src;
       document.head.append(s);
     }
-    const cl = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID,
-      ad = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
+    const ad = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
     if (ga && !window.gtag) {
       window.dataLayer ??= [];
       window.gtag = function () {
@@ -32,8 +33,14 @@ export default function AnalyticsScripts({
         window.gtag("event", "tool_start", {});
       script("https://www.googletagmanager.com/gtag/js?id=" + ga);
     }
-    if (cl && !document.querySelector(".studio"))
-      script("https://www.clarity.ms/tag/" + cl);
+    if (cl && !document.querySelector(".studio")) {
+      try {
+        const src = "https://www.clarity.ms/tag/" + encodeURIComponent(cl);
+        if (!document.querySelector(`script[src="${src}"]`)) script(src);
+      } catch {
+        // Privacy extensions may prevent script insertion.
+      }
+    }
     if (ad && !document.querySelector(".studio"))
       script(
         "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" +
