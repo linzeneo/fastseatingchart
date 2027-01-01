@@ -27,7 +27,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </a>
           ))}
         </footer>
-        <AnalyticsScripts />
+        <AnalyticsScripts
+          measurementId={
+            process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ??
+            (process.env.NODE_ENV === "production" ? "G-0GEDEK0ZKG" : "")
+          }
+        />
       </body>
     </html>
   );

@@ -149,13 +149,15 @@ try {
   console.log(
     "Immediate seating and singular/plural adjacent rule badges passed",
   );
-  if (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID) {
+  const measurementId =
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "G-0GEDEK0ZKG";
+  if (measurementId) {
     let requests = 0;
     await page.route("https://www.googletagmanager.com/**", async (route) => {
       requests++;
       assert.equal(
         new URL(route.request().url()).searchParams.get("id"),
-        process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID,
+        measurementId,
       );
       await route.fulfill({
         contentType: "application/javascript",
@@ -177,6 +179,14 @@ try {
       ),
       ["tool_start", "tool_complete", "result_download"],
     );
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => {
+      window.gtag = () => {
+        throw new Error("Analytics blocked");
+      };
+    });
+    await click("Smart Shuffle");
+    await page.getByText("All rules satisfied").waitFor();
     for (const [, url] of fs
       .readFileSync("out/sitemap.xml", "utf8")
       .matchAll(/<loc>(.*?)<\/loc>/g)) {

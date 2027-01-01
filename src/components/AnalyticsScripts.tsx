@@ -1,7 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { event } from "../lib/analytics";
-export default function AnalyticsScripts() {
+export default function AnalyticsScripts({
+  measurementId: ga,
+}: {
+  measurementId: string;
+}) {
   const [show, set] = useState(false);
   function consent(v: string | null) {
     set(!v);
@@ -13,8 +17,7 @@ export default function AnalyticsScripts() {
       s.src = src;
       document.head.append(s);
     }
-    const ga = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID,
-      cl = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID,
+    const cl = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID,
       ad = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
     if (ga && !window.gtag) {
       window.dataLayer ??= [];
